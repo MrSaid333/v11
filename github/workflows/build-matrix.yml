@@ -1,16 +1,6 @@
 name: Build Marble Kernel
 
 on:
-  # Build automatically when the builder logic/configuration changes on main.
-  # Manual dispatch remains available for an explicit rerun.
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/build-matrix.yml"
-      - "config/**"
-      - "scripts/**"
-      - "ak3/**"
   workflow_dispatch:
 
 permissions:
