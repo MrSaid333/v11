@@ -1,7 +1,70 @@
 name: Build Marble Kernel
 
 on:
+  # Keep the original manual Actions form and also create a run after the
+  # workflow is committed to main or builder files are updated.
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-matrix.yml"
+      - "config/**"
+      - "scripts/**"
+      - "ak3/**"
   workflow_dispatch:
+    inputs:
+      kernel_source:
+        description: "Kernel source profile"
+        type: choice
+        required: true
+        default: tgiraud2007-android15-6.6.144-marble
+        options:
+          - tgiraud2007-android15-6.6.144-marble
+      source_ref:
+        description: "Override kernel branch/tag/commit (empty = profile default)"
+        required: false
+        default: ""
+      ksunext_ref:
+        description: "KernelSU-Next ref (empty = config/managers.json)"
+        required: false
+        default: ""
+      susfs_commit:
+        description: "SUSFS branch/tag/commit (empty = profile default)"
+        required: false
+        default: ""
+      nomount_ref:
+        description: "NoMount branch/tag/commit (empty = config default)"
+        required: false
+        default: ""
+      build_scope:
+        description: "Build target set"
+        type: choice
+        required: true
+        default: image-only
+        options:
+          - image-only
+          - full
+      lto:
+        description: "Clang LTO mode"
+        type: choice
+        required: true
+        default: thin
+        options:
+          - none
+          - thin
+          - full
+      enable_ccache:
+        description: "Enable ccache"
+        type: boolean
+        default: true
+      enable_susfs:
+        description: "Enable SUSFS"
+        type: boolean
+        default: true
+      enable_nomount:
+        description: "Enable NoMount"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -32,7 +95,7 @@ jobs:
           BUILD_KERNELSU_NEXT: "true"
           BUILD_SUKISU_ULTRA: "false"
           BUILD_RESUKISU: "false"
-          ENABLE_SUSFS: "true"
+          ENABLE_SUSFS: ${{ (github.event_name != 'workflow_dispatch' || inputs.enable_susfs) && 'true' || 'false' }}
         run: |
           matrix="$(bash scripts/generate-build-matrix.sh)"
           echo "Generated matrix: ${matrix}"
@@ -49,20 +112,20 @@ jobs:
       contents: read
     env:
       GH_TOKEN: ${{ github.token }}
-      KERNEL_SOURCE: tgiraud2007-android15-6.6.144-marble
-      SOURCE_REF: ""
+      KERNEL_SOURCE: ${{ inputs.kernel_source || 'tgiraud2007-android15-6.6.144-marble' }}
+      SOURCE_REF: ${{ inputs.source_ref || '' }}
       MANAGER: kernelsu-next
-      MANAGER_REF: ""
-      SUSFS_COMMIT_OVERRIDE: ""
-      NOMOUNT_REF_OVERRIDE: ""
+      MANAGER_REF: ${{ inputs.ksunext_ref || '' }}
+      SUSFS_COMMIT_OVERRIDE: ${{ inputs.susfs_commit || '' }}
+      NOMOUNT_REF_OVERRIDE: ${{ inputs.nomount_ref || '' }}
       ENABLE_SUSFS: "true"
-      ENABLE_NOMOUNT: "true"
-      BUILD_SCOPE: image-only
+      ENABLE_NOMOUNT: ${{ (github.event_name != 'workflow_dispatch' || inputs.enable_nomount) && 'true' || 'false' }}
+      BUILD_SCOPE: ${{ inputs.build_scope || 'image-only' }}
       KERNEL_DIR: kernel-source
       CCACHE_DIR: /home/runner/.ccache
-      USE_CCACHE: "true"
+      USE_CCACHE: ${{ (github.event_name != 'workflow_dispatch' || inputs.enable_ccache) && 'true' || 'false' }}
       TOOLCHAIN: auto
-      LTO: thin
+      LTO: ${{ inputs.lto || 'thin' }}
       BUILD_DATE: "2026.12.02"
       ANDROID_CLANG_510928_BIN: ${{ github.workspace }}/android-clang/clang-r510928/bin
 
